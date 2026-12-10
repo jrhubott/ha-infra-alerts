@@ -1,0 +1,81 @@
+[
+ {
+  "key": "apps_web-ui",
+  "name": "Web UI",
+  "group": "Apps",
+  "results": [
+   {
+    "success": true,
+    "timestamp": "2026-01-15T11:59:30.123456789Z",
+    "duration": 1000
+   }
+  ]
+ },
+ {
+  "key": "apps_api",
+  "name": "API",
+  "group": "Apps",
+  "results": [
+   {
+    "success": false,
+    "timestamp": "2026-01-15T11:59:30.123456789Z",
+    "duration": 1000,
+    "errors": [
+     "connection refused"
+    ]
+   }
+  ]
+ },
+ {
+  "key": "apps_heater-(patio)",
+  "name": "Heater (patio)",
+  "group": "Home",
+  "results": [
+   {
+    "success": false,
+    "timestamp": "2026-01-15T11:59:30.123456789Z",
+    "duration": 1000,
+    "conditionResults": [
+     {
+      "condition": "[STATUS] (503) == 200",
+      "success": false
+     },
+     {
+      "condition": "[BODY].ok (false) == true",
+      "success": false
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "key": "jobs_nightly",
+  "name": "Nightly job",
+  "group": "Jobs",
+  "results": [
+   {
+    "success": false,
+    "timestamp": "2026-01-15T11:59:30.123456789Z",
+    "duration": 1000,
+    "errors": [
+     "job failed"
+    ]
+   }
+  ]
+ },
+ {
+  "key": "apps_ha-lan",
+  "name": "HA (LAN)",
+  "group": "Home",
+  "results": [
+   {
+    "success": false,
+    "timestamp": "2026-01-15T11:59:30.123456789Z",
+    "duration": 1000,
+    "errors": [
+     "down"
+    ]
+   }
+  ]
+ }
+]

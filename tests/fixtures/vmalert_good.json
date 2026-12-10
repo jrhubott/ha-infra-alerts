@@ -1,0 +1,199 @@
+{
+ "status": "success",
+ "data": {
+  "groups": [
+   {
+    "name": "g0",
+    "rules": [
+     {
+      "name": "DiskFillingUp",
+      "type": "alerting",
+      "state": "firing",
+      "labels": {
+       "a2_host": "host-a",
+       "link": "/d/x",
+       "severity": "warning"
+      },
+      "alerts": [
+       {
+        "id": "1",
+        "state": "firing",
+        "activeAt": "2026-01-15T11:00:00Z",
+        "labels": {
+         "a2_host": "host-a",
+         "link": "/d/disk?var-node=host-a"
+        },
+        "annotations": {
+         "summary": "Disk on host-a is 91% full"
+        }
+       }
+      ]
+     },
+     {
+      "name": "FsLow",
+      "type": "alerting",
+      "state": "firing",
+      "labels": {
+       "a2_host": "host-a",
+       "link": "/d/x",
+       "severity": "warning",
+       "a2_split": "true"
+      },
+      "alerts": [
+       {
+        "id": "11",
+        "state": "firing",
+        "activeAt": "2026-01-15T11:00:00Z",
+        "labels": {
+         "a2_host": "host-a",
+         "a2_item": "/var",
+         "link": "/d/fs?m=var"
+        },
+        "annotations": {
+         "summary": "/var 95%"
+        }
+       },
+       {
+        "id": "12",
+        "state": "firing",
+        "activeAt": "2026-01-15T11:00:00Z",
+        "labels": {
+         "a2_host": "host-b",
+         "a2_item": "/data",
+         "link": "/d/fs?m=data"
+        },
+        "annotations": {
+         "summary": "/data 97%"
+        }
+       }
+      ]
+     },
+     {
+      "name": "QuietRule",
+      "type": "alerting",
+      "state": "inactive",
+      "labels": {
+       "a2_host": "host-a",
+       "link": "/d/x",
+       "severity": "warning"
+      },
+      "alerts": []
+     }
+    ]
+   },
+   {
+    "name": "g1",
+    "rules": [
+     {
+      "name": "ServiceDown",
+      "type": "alerting",
+      "state": "firing",
+      "labels": {
+       "a2_host": "host-b",
+       "link": "/d/x",
+       "severity": "critical"
+      },
+      "alerts": [
+       {
+        "id": "1",
+        "state": "firing",
+        "activeAt": "2026-01-15T11:00:00Z",
+        "labels": {
+         "a2_host": "host-b"
+        },
+        "annotations": {
+         "summary": "svc down"
+        }
+       }
+      ]
+     },
+     {
+      "name": "HostDown",
+      "type": "alerting",
+      "state": "inactive",
+      "labels": {
+       "a2_host": "host-a",
+       "link": "/d/x",
+       "severity": "critical",
+       "a2_split": "true"
+      },
+      "alerts": []
+     },
+     {
+      "name": "SharedName",
+      "type": "alerting",
+      "state": "inactive",
+      "labels": {
+       "a2_host": "host-a",
+       "link": "/d/x",
+       "severity": "warning"
+      },
+      "alerts": []
+     }
+    ]
+   },
+   {
+    "name": "g2",
+    "rules": [
+     {
+      "name": "NoisyPort",
+      "type": "alerting",
+      "state": "firing",
+      "labels": {
+       "a2_host": "switch-1",
+       "link": "/d/x",
+       "severity": "info"
+      },
+      "alerts": [
+       {
+        "id": "1",
+        "state": "firing",
+        "activeAt": "2026-01-15T11:00:00Z",
+        "labels": {
+         "a2_host": "switch-1",
+         "a2_item": "port 3"
+        },
+        "annotations": {
+         "summary": "flapping"
+        }
+       }
+      ]
+     },
+     {
+      "name": "BackupStale",
+      "type": "alerting",
+      "state": "inactive",
+      "labels": {
+       "a2_host": "host-a",
+       "link": "/d/x",
+       "severity": "warning",
+       "a2_split": "true"
+      },
+      "alerts": []
+     },
+     {
+      "name": "PendingRule",
+      "type": "alerting",
+      "state": "pending",
+      "labels": {
+       "a2_host": "host-a",
+       "link": "/d/x",
+       "severity": "warning"
+      },
+      "alerts": [
+       {
+        "id": "1",
+        "state": "pending",
+        "activeAt": "2026-01-15T11:00:00Z",
+        "labels": {
+         "a2_host": "host-a"
+        },
+        "annotations": {}
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ }
+}

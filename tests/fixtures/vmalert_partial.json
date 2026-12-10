@@ -1,0 +1,23 @@
+{
+ "status": "success",
+ "data": {
+  "groups": [
+   {
+    "name": "g0",
+    "rules": [
+     {
+      "name": "DiskFillingUp",
+      "type": "alerting",
+      "state": "inactive",
+      "labels": {
+       "a2_host": "host-a",
+       "link": "/d/x",
+       "severity": "warning"
+      },
+      "alerts": []
+     }
+    ]
+   }
+  ]
+ }
+}

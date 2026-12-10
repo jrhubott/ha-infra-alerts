@@ -1,0 +1,70 @@
+{
+ "status": "success",
+ "data": {
+  "groups": [
+   {
+    "name": "g0",
+    "rules": [
+     {
+      "name": "ErrorBurst",
+      "type": "alerting",
+      "state": "firing",
+      "labels": {
+       "a2_host": "{{ $labels.hostname }}",
+       "link": "/d/x",
+       "severity": "info"
+      },
+      "alerts": [
+       {
+        "id": "1",
+        "state": "firing",
+        "activeAt": "2026-01-15T11:00:00Z",
+        "labels": {
+         "a2_host": "host-c",
+         "a2_item": "app"
+        },
+        "annotations": {
+         "summary": "300 errors"
+        }
+       }
+      ]
+     },
+     {
+      "name": "SharedName",
+      "type": "alerting",
+      "state": "firing",
+      "labels": {
+       "a2_host": "host-a",
+       "link": "/d/x",
+       "severity": "warning"
+      },
+      "alerts": [
+       {
+        "id": "1",
+        "state": "firing",
+        "activeAt": "2026-01-15T11:00:00Z",
+        "labels": {
+         "a2_host": "host-c"
+        },
+        "annotations": {
+         "summary": "from logs"
+        }
+       }
+      ]
+     },
+     {
+      "name": "KernelWarning",
+      "type": "alerting",
+      "state": "inactive",
+      "labels": {
+       "a2_host": "host-a",
+       "link": "/d/x",
+       "severity": "warning"
+      },
+      "alerts": []
+     }
+    ]
+   }
+  ]
+ }
+}

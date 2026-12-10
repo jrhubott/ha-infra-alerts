@@ -1,0 +1,11 @@
+{
+ "status": "success",
+ "data": {
+  "groups": [
+   {
+    "name": "g0",
+    "rules": []
+   }
+  ]
+ }
+}
