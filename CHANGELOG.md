@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.1 (2026-12-10)
 
 - Example generators: an alert keeps its state while its entity is unavailable (integration
   reload, HA restart). Before, the moment read as cleared: an all-clear went out, the alert fired
