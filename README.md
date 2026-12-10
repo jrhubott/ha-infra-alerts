@@ -44,7 +44,7 @@ labels on the rules, as described in [CONTRACT.md](CONTRACT.md).
 | `binary_sensor.infra_alert_<key>` | on while that alert fires | the cadence generators: title, summary, priority, notifier, push_level, buttons, group, url, host, instances |
 | `binary_sensor.infra_storm_<rule>` | on while a split rule storms | the storm generator |
 | `binary_sensor.infra_source_<source>` | on (problem) when a source is unhealthy | the watchdog generator: `problem`, `ui_url` |
-| `sensor.infra_alerts_index` | number of keys | generators: attributes `4h`, `daily`, `never`, `storm`, `event` (lists of keys) |
+| `sensor.infra_alerts_index` | number of keys | generators, through the `sensor.infra_alerts_keys` copy in the example YAML: attributes `4h`, `daily`, `never`, `storm`, `event` (lists of keys) |
 | `sensor.infra_alerts_summary` | number firing | dashboards: `firing`, `sources`, `storms`, `counts` |
 | `sensor.infra_contract_violations` | number of violations | you: `by_kind`, `violations` |
 

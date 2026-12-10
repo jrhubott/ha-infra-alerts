@@ -45,7 +45,8 @@ The old package keeps running and notifying; the integration only builds entitie
 - [ ] Watchdog: Infra Alerts → ⋮ → **Reconfigure**, and point the vmalert URL at a dead port
       (same host, port 1). Within about 5 minutes `alert2.infra_vmalert_unreachable` fires,
       and the vmalert alerts that were on stay on. Reconfigure back; the watchdog clears on
-      the next poll. Reconfiguring keeps the stored state.
+      the next poll. Reconfiguring keeps the stored state, and the reload must not flap any
+      alert: check that no `alert2.infra_*` turned off and on, and no all-clear went out.
 - [ ] Heartbeat: Gatus shows `smart-home_infra-alerts` healthy. Disable the integration for
       longer than the heartbeat interval: Gatus marks it failed and alerts through its own
       provider. Re-enable it.

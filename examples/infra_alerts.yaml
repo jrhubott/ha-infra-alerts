@@ -1,26 +1,56 @@
 # Alert2 generators for the infra_alerts integration: a drop-in for packages/alert2/infra_alerts.yaml.
 #
-# The generators hold no logic: each one reads its list of keys from sensor.infra_alerts_index and
-# everything else from that key's own entity, binary_sensor.infra_alert_<key>. Alert names are the
-# keys, so the Alert2 ids (alert2.infra_<key>) are the ones the Jinja pipeline made.
+# The generators hold no logic: each one reads its list of keys from sensor.infra_alerts_keys (below)
+# and everything else from that key's own entity, binary_sensor.infra_alert_<key>. Alert names are
+# the keys, so the Alert2 ids (alert2.infra_<key>) are the ones the Jinja pipeline made.
 #
-# Why `| list` on state_attr(): if the index sensor is missing, state_attr() gives None and the
-# template raises. Alert2 treats a render error as "no change", so a missing integration never
-# deletes the generated alerts (an empty list would, along with their ack state).
+# Why sensor.infra_alerts_keys and not sensor.infra_alerts_index: an integration reload or HA
+# restart makes the index unavailable for a moment. A generator reading it then throws, and Alert2
+# reports every throw on alert2.alert2_error, which notifies. The keys sensor copies the index only
+# while it has a value, so it always holds the last known lists. Never let a generator return an
+# empty list for a moment: Alert2 deletes the alerts it no longer generates, ack state included.
+#
+# Why the conditions look past 'on': an integration reload or HA restart makes every
+# binary_sensor.infra_alert_<key> unavailable for a moment. Read as 'off', that sends an all-clear,
+# fires the alert again and drops its ack, so while the sensor has no value the alert keeps its state.
 #
 # Why one generator per cadence: Alert2 can't template reminder_frequency_mins. Keep the three
 # identical apart from generator_name, generator and reminder_frequency_mins.
 #
 # a2_data() is your own macro (custom_templates/alert_actions.jinja); swap in your phone data.
 
+# Last known alert keys, for the generators below.
+template:
+- triggers:
+  - trigger: state
+    entity_id: sensor.infra_alerts_index
+  - trigger: time_pattern
+    minutes: /1
+  conditions:
+  - condition: template
+    value_template: "{{ has_value('sensor.infra_alerts_index') }}"
+  sensor:
+  - name: infra alerts keys
+    unique_id: infra_alerts_keys
+    icon: mdi:format-list-bulleted
+    state: "{{ states('sensor.infra_alerts_index') }}"
+    attributes:
+      4h: "{{ state_attr('sensor.infra_alerts_index', '4h') or [] }}"
+      daily: "{{ state_attr('sensor.infra_alerts_index', 'daily') or [] }}"
+      never: "{{ state_attr('sensor.infra_alerts_index', 'never') or [] }}"
+      storm: "{{ state_attr('sensor.infra_alerts_index', 'storm') or [] }}"
+      event: "{{ state_attr('sensor.infra_alerts_index', 'event') or [] }}"
+
 alert2:
   alerts:
   - domain: infra
     generator_name: infra_4h
-    generator: "{{ state_attr('sensor.infra_alerts_index', '4h') | list }}"
+    generator: "{{ state_attr('sensor.infra_alerts_keys', '4h') | list }}"
     name: "{{ genElem }}"
     friendly_name: "{{ state_attr('binary_sensor.infra_alert_' ~ genElem, 'title') or genElem }}"
-    condition: "{{ is_state('binary_sensor.infra_alert_' ~ genElem, 'on') }}"
+    condition: >-
+      {% set e = 'binary_sensor.infra_alert_' ~ genElem %}
+      {{ is_state(e, 'on') or (not has_value(e) and is_state('alert2.infra_' ~ genElem, 'on')) }}
     message: "{{ state_attr('binary_sensor.infra_alert_' ~ genElem, 'summary') or genElem }}"
     priority: "{{ state_attr('binary_sensor.infra_alert_' ~ genElem, 'priority') or 'medium' }}"
     notifier: "{{ state_attr('binary_sensor.infra_alert_' ~ genElem, 'notifier') or 'sensor.notify_group_infra' }}"
@@ -34,10 +64,12 @@ alert2:
     reminder_frequency_mins: 240 # cadence: 4h
   - domain: infra
     generator_name: infra_daily
-    generator: "{{ state_attr('sensor.infra_alerts_index', 'daily') | list }}"
+    generator: "{{ state_attr('sensor.infra_alerts_keys', 'daily') | list }}"
     name: "{{ genElem }}"
     friendly_name: "{{ state_attr('binary_sensor.infra_alert_' ~ genElem, 'title') or genElem }}"
-    condition: "{{ is_state('binary_sensor.infra_alert_' ~ genElem, 'on') }}"
+    condition: >-
+      {% set e = 'binary_sensor.infra_alert_' ~ genElem %}
+      {{ is_state(e, 'on') or (not has_value(e) and is_state('alert2.infra_' ~ genElem, 'on')) }}
     message: "{{ state_attr('binary_sensor.infra_alert_' ~ genElem, 'summary') or genElem }}"
     priority: "{{ state_attr('binary_sensor.infra_alert_' ~ genElem, 'priority') or 'medium' }}"
     notifier: "{{ state_attr('binary_sensor.infra_alert_' ~ genElem, 'notifier') or 'sensor.notify_group_infra' }}"
@@ -51,10 +83,12 @@ alert2:
     reminder_frequency_mins: 1440 # cadence: daily
   - domain: infra
     generator_name: infra_never
-    generator: "{{ state_attr('sensor.infra_alerts_index', 'never') | list }}"
+    generator: "{{ state_attr('sensor.infra_alerts_keys', 'never') | list }}"
     name: "{{ genElem }}"
     friendly_name: "{{ state_attr('binary_sensor.infra_alert_' ~ genElem, 'title') or genElem }}"
-    condition: "{{ is_state('binary_sensor.infra_alert_' ~ genElem, 'on') }}"
+    condition: >-
+      {% set e = 'binary_sensor.infra_alert_' ~ genElem %}
+      {{ is_state(e, 'on') or (not has_value(e) and is_state('alert2.infra_' ~ genElem, 'on')) }}
     message: "{{ state_attr('binary_sensor.infra_alert_' ~ genElem, 'summary') or genElem }}"
     priority: "{{ state_attr('binary_sensor.infra_alert_' ~ genElem, 'priority') or 'medium' }}"
     notifier: "{{ state_attr('binary_sensor.infra_alert_' ~ genElem, 'notifier') or 'sensor.notify_group_infra' }}"
@@ -72,10 +106,12 @@ alert2:
 # with the rule's own severity and audience. Cadence: daily.
   - domain: infra
     generator_name: infra_storm
-    generator: "{{ state_attr('sensor.infra_alerts_index', 'storm') | list }}"
+    generator: "{{ state_attr('sensor.infra_alerts_keys', 'storm') | list }}"
     name: "{{ genElem }}_storm"
     friendly_name: "{{ state_attr('binary_sensor.infra_storm_' ~ genElem, 'friendly_name') or genElem ~ ' (storm)' }}"
-    condition: "{{ is_state('binary_sensor.infra_storm_' ~ genElem, 'on') }}"
+    condition: >-
+      {% set e = 'binary_sensor.infra_storm_' ~ genElem %}
+      {{ is_state(e, 'on') or (not has_value(e) and is_state('alert2.infra_' ~ genElem ~ '_storm', 'on')) }}
     message: "{{ state_attr('binary_sensor.infra_storm_' ~ genElem, 'summary') or genElem }}"
     priority: "{{ state_attr('binary_sensor.infra_storm_' ~ genElem, 'priority') or 'medium' }}"
     notifier: "{{ state_attr('binary_sensor.infra_storm_' ~ genElem, 'notifier') or 'sensor.notify_group_infra' }}"
@@ -93,13 +129,17 @@ alert2:
 # Watchdog: one alert per source with no good reply for source_down_secs (default 5 min), or Gatus
 # answering without checking. The 5 minutes are counted in the integration on its own 30 s timer,
 # so this needs no delay_on_secs, and it still fires if the poll itself is stuck.
-# Anything but 'off' fires, so a missing or unavailable health sensor fires too.
+# A health sensor missing or unavailable for over 2 minutes fires too (an integration reload or
+# HA restart makes it unavailable for a moment only).
   - domain: infra
     generator_name: infra_watchdog
     generator: "{{ ['vmalert', 'vmalert_logs', 'gatus'] }}"
     name: "{{ genElem }}_unreachable"
     friendly_name: "{{ {'vmalert': 'vmalert', 'vmalert_logs': 'vmalert-logs', 'gatus': 'Gatus'}[genElem] }} unreachable"
-    condition: "{{ not is_state('binary_sensor.infra_source_' ~ genElem, 'off') }}"
+    condition: >-
+      {% set e = 'binary_sensor.infra_source_' ~ genElem %}
+      {{ is_state(e, 'on') or (not has_value(e) and (states[e] is none
+         or now() - states[e].last_changed > timedelta(minutes=2))) }}
     message: >-
       {{ state_attr('binary_sensor.infra_source_' ~ genElem, 'problem')
          or 'binary_sensor.infra_source_' ~ genElem ~ ' is missing: is the infra_alerts integration loaded?' }}
@@ -119,7 +159,7 @@ alert2:
 # declares one event alert per key. Its trigger never fires: the reports do the firing.
   - domain: infra
     generator_name: infra_event
-    generator: "{{ state_attr('sensor.infra_alerts_index', 'event') | list }}"
+    generator: "{{ state_attr('sensor.infra_alerts_keys', 'event') | list }}"
     name: "{{ genElem }}"
     friendly_name: "{{ state_attr('binary_sensor.infra_alert_' ~ genElem, 'title') or genElem }}"
     trigger:

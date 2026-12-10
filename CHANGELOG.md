@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- Example generators: an alert keeps its state while its entity is unavailable (integration
+  reload, HA restart). Before, the moment read as cleared: an all-clear went out, the alert fired
+  again and its ack was lost. The watchdog fires on a missing source sensor after 2 minutes.
+- Example generators read `sensor.infra_alerts_keys`, a template sensor holding the last known
+  index lists. Before, an integration reload made every generator throw while the index was
+  unavailable, and Alert2 notified each throw on `alert2.alert2_error`.
+
 ## 0.1.0 (2026-12-09)
 
 First version: a Python port of the `infra_alerts.jinja` pipeline, with the same alert keys,
