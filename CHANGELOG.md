@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.0 (unreleased)
+## 0.1.0 (2026-12-09)
 
 First version: a Python port of the `infra_alerts.jinja` pipeline, with the same alert keys,
 titles, summaries, delays and storm rules. Label contract version 1.
@@ -14,4 +14,4 @@ titles, summaries, delays and storm rules. Label contract version 1.
 - State persists in HA's `Store`; the first start seeds it from `sensor.infra_alerts`.
 - Heartbeat push to a Gatus external endpoint, with a bearer token.
 - Reconfigure step to change the source URLs without losing state.
-- New: host suppression and event alerts (`a2_kind: event`).
+- Host suppression and event alerts (`a2_kind: event`).
