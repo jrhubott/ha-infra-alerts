@@ -10,7 +10,7 @@
           "gatus_url": "Gatus statuses URL (…/api/v1/endpoints/statuses)",
           "vm_query_url": "VictoriaMetrics query URL (…/api/v1/query), for Gatus host labels",
           "link_base": "Base URL for alert links (Grafana root)",
-          "heartbeat_url": "Gatus heartbeat URL (…/api/v1/endpoints/<key>/external)",
+          "heartbeat_url": "Gatus heartbeat URL (…/api/v1/endpoints/KEY/external)",
           "heartbeat_token": "Gatus heartbeat token"
         }
       },
