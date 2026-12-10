@@ -113,7 +113,9 @@ class InfraAlertsConfigFlow(ConfigFlow, domain=DOMAIN):
         if user_input is not None:
             errors = _url_errors(user_input, SOURCE_URLS)
             if not errors:
-                return self.async_update_reload_and_abort(entry, data_updates=user_input)
+                # The update listener in __init__.py reloads the entry; reloading here too
+                # would make every entity unavailable twice.
+                return self.async_update_and_abort(entry, data_updates=user_input)
         schema = vol.Schema({vol.Required(k): URL for k in SOURCE_URLS})
         return self.async_show_form(
             step_id="reconfigure",

@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Reconfigure reloads the integration once, not twice. Each reload leaves every entity
+  unavailable for a moment. Home Assistant also warned that the old call stops working in
+  2026.12.
+
 ## 0.1.1 (2026-12-10)
 
 - Example generators: an alert keeps its state while its entity is unavailable (integration

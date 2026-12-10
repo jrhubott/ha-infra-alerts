@@ -17,6 +17,7 @@ from pytest_homeassistant_custom_component.common import (
 )
 from pytest_homeassistant_custom_component.test_util.aiohttp import AiohttpClientMocker
 
+import custom_components.infra_alerts as integration
 from custom_components.infra_alerts.const import (
     CONF_HEARTBEAT_TOKEN,
     CONF_HEARTBEAT_URL,
@@ -356,3 +357,22 @@ async def test_event_rules_go_through_alert2_report(
     assert [c.data for c in calls] == [
         {"domain": "infra", "name": "user_login", "message": "login from x"}
     ]
+
+
+async def test_reconfigure_reloads_once(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, frozen: FrozenDateTimeFactory
+) -> None:
+    """Each reload makes every entity unavailable for a moment; a second one is a second gap."""
+    mock_sources(aioclient_mock)
+    entry = await setup(hass)
+    urls = {k: DATA[k] for k in ("vmalert_logs_url", "gatus_url", "vm_query_url")}
+    with patch.object(
+        integration, "async_setup_entry", wraps=integration.async_setup_entry
+    ) as setups:
+        result = await entry.start_reconfigure_flow(hass)
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"], {"vmalert_url": VM.replace(":8428", ":8429"), **urls}
+        )
+        await hass.async_block_till_done(wait_background_tasks=True)
+    assert result["reason"] == "reconfigure_successful"
+    assert setups.call_count == 1
