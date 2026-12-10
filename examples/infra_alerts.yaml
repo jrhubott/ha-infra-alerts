@@ -1,0 +1,135 @@
+# Alert2 generators for the infra_alerts integration: a drop-in for packages/alert2/infra_alerts.yaml.
+#
+# The generators hold no logic: each one reads its list of keys from sensor.infra_alerts_index and
+# everything else from that key's own entity, binary_sensor.infra_alert_<key>. Alert names are the
+# keys, so the Alert2 ids (alert2.infra_<key>) are the ones the Jinja pipeline made.
+#
+# Why `| list` on state_attr(): if the index sensor is missing, state_attr() gives None and the
+# template raises. Alert2 treats a render error as "no change", so a missing integration never
+# deletes the generated alerts (an empty list would, along with their ack state).
+#
+# Why one generator per cadence: Alert2 can't template reminder_frequency_mins. Keep the three
+# identical apart from generator_name, generator and reminder_frequency_mins.
+#
+# a2_data() is your own macro (custom_templates/alert_actions.jinja); swap in your phone data.
+
+alert2:
+  alerts:
+  - domain: infra
+    generator_name: infra_4h
+    generator: "{{ state_attr('sensor.infra_alerts_index', '4h') | list }}"
+    name: "{{ genElem }}"
+    friendly_name: "{{ state_attr('binary_sensor.infra_alert_' ~ genElem, 'title') or genElem }}"
+    condition: "{{ is_state('binary_sensor.infra_alert_' ~ genElem, 'on') }}"
+    message: "{{ state_attr('binary_sensor.infra_alert_' ~ genElem, 'summary') or genElem }}"
+    priority: "{{ state_attr('binary_sensor.infra_alert_' ~ genElem, 'priority') or 'medium' }}"
+    notifier: "{{ state_attr('binary_sensor.infra_alert_' ~ genElem, 'notifier') or 'sensor.notify_group_infra' }}"
+    persistent_notifier_grouping: collapse_and_dismiss
+    throttle_fires_per_mins: [3, 240]
+    data: >-
+      {% from 'alert_actions.jinja' import a2_data %}
+      {% set e = 'binary_sensor.infra_alert_' ~ genElem %}
+      {{ a2_data(notify_reason, alert_entity_id, state_attr(e, 'buttons') or [],
+                 state_attr(e, 'push_level') or '', true, state_attr(e, 'group') or '') }}
+    reminder_frequency_mins: 240 # cadence: 4h
+  - domain: infra
+    generator_name: infra_daily
+    generator: "{{ state_attr('sensor.infra_alerts_index', 'daily') | list }}"
+    name: "{{ genElem }}"
+    friendly_name: "{{ state_attr('binary_sensor.infra_alert_' ~ genElem, 'title') or genElem }}"
+    condition: "{{ is_state('binary_sensor.infra_alert_' ~ genElem, 'on') }}"
+    message: "{{ state_attr('binary_sensor.infra_alert_' ~ genElem, 'summary') or genElem }}"
+    priority: "{{ state_attr('binary_sensor.infra_alert_' ~ genElem, 'priority') or 'medium' }}"
+    notifier: "{{ state_attr('binary_sensor.infra_alert_' ~ genElem, 'notifier') or 'sensor.notify_group_infra' }}"
+    persistent_notifier_grouping: collapse_and_dismiss
+    throttle_fires_per_mins: [3, 240]
+    data: >-
+      {% from 'alert_actions.jinja' import a2_data %}
+      {% set e = 'binary_sensor.infra_alert_' ~ genElem %}
+      {{ a2_data(notify_reason, alert_entity_id, state_attr(e, 'buttons') or [],
+                 state_attr(e, 'push_level') or '', true, state_attr(e, 'group') or '') }}
+    reminder_frequency_mins: 1440 # cadence: daily
+  - domain: infra
+    generator_name: infra_never
+    generator: "{{ state_attr('sensor.infra_alerts_index', 'never') | list }}"
+    name: "{{ genElem }}"
+    friendly_name: "{{ state_attr('binary_sensor.infra_alert_' ~ genElem, 'title') or genElem }}"
+    condition: "{{ is_state('binary_sensor.infra_alert_' ~ genElem, 'on') }}"
+    message: "{{ state_attr('binary_sensor.infra_alert_' ~ genElem, 'summary') or genElem }}"
+    priority: "{{ state_attr('binary_sensor.infra_alert_' ~ genElem, 'priority') or 'medium' }}"
+    notifier: "{{ state_attr('binary_sensor.infra_alert_' ~ genElem, 'notifier') or 'sensor.notify_group_infra' }}"
+    persistent_notifier_grouping: collapse_and_dismiss
+    throttle_fires_per_mins: [3, 240]
+    data: >-
+      {% from 'alert_actions.jinja' import a2_data %}
+      {% set e = 'binary_sensor.infra_alert_' ~ genElem %}
+      {{ a2_data(notify_reason, alert_entity_id, state_attr(e, 'buttons') or [],
+                 state_attr(e, 'push_level') or '', true, state_attr(e, 'group') or '') }}
+    reminder_frequency_mins: 525600 # cadence: never
+
+# Storm: one alert per split rule, on while storm_min (default 5) of its instances fire at once.
+# Its members are quiet meanwhile (notifier '[]', all-clear included); this one notifies instead,
+# with the rule's own severity and audience. Cadence: daily.
+  - domain: infra
+    generator_name: infra_storm
+    generator: "{{ state_attr('sensor.infra_alerts_index', 'storm') | list }}"
+    name: "{{ genElem }}_storm"
+    friendly_name: "{{ state_attr('binary_sensor.infra_storm_' ~ genElem, 'friendly_name') or genElem ~ ' (storm)' }}"
+    condition: "{{ is_state('binary_sensor.infra_storm_' ~ genElem, 'on') }}"
+    message: "{{ state_attr('binary_sensor.infra_storm_' ~ genElem, 'summary') or genElem }}"
+    priority: "{{ state_attr('binary_sensor.infra_storm_' ~ genElem, 'priority') or 'medium' }}"
+    notifier: "{{ state_attr('binary_sensor.infra_storm_' ~ genElem, 'notifier') or 'sensor.notify_group_infra' }}"
+    persistent_notifier_grouping: collapse_and_dismiss
+    throttle_fires_per_mins: [3, 240]
+    data: >-
+      {% from 'alert_actions.jinja' import a2_data %}
+      {% set e = 'binary_sensor.infra_storm_' ~ genElem %}
+      {{ a2_data(notify_reason, alert_entity_id, [
+           ['Open Alert Manager', 'URI', '/lovelace-admin/alert-manager'],
+           ['Acknowledge', 'ACK', 'self']], state_attr(e, 'push_level') or '', true,
+           state_attr(e, 'group') or '') }}
+    reminder_frequency_mins: 1440 # cadence: daily
+
+# Watchdog: one alert per source with no good reply for source_down_secs (default 5 min), or Gatus
+# answering without checking. The 5 minutes are counted in the integration on its own 30 s timer,
+# so this needs no delay_on_secs, and it still fires if the poll itself is stuck.
+# Anything but 'off' fires, so a missing or unavailable health sensor fires too.
+  - domain: infra
+    generator_name: infra_watchdog
+    generator: "{{ ['vmalert', 'vmalert_logs', 'gatus'] }}"
+    name: "{{ genElem }}_unreachable"
+    friendly_name: "{{ {'vmalert': 'vmalert', 'vmalert_logs': 'vmalert-logs', 'gatus': 'Gatus'}[genElem] }} unreachable"
+    condition: "{{ not is_state('binary_sensor.infra_source_' ~ genElem, 'off') }}"
+    message: >-
+      {{ state_attr('binary_sensor.infra_source_' ~ genElem, 'problem')
+         or 'binary_sensor.infra_source_' ~ genElem ~ ' is missing: is the infra_alerts integration loaded?' }}
+    priority: high
+    notifier: sensor.notify_group_infra
+    persistent_notifier_grouping: collapse_and_dismiss
+    reminder_frequency_mins: 240 # cadence: 4h
+    data: >-
+      {% from 'alert_actions.jinja' import a2_data %}
+      {% set url = state_attr('binary_sensor.infra_source_' ~ genElem, 'ui_url') %}
+      {{ a2_data(notify_reason, alert_entity_id,
+                 ([['Open source', 'URI', url]] if url else []) + [['Acknowledge', 'ACK', 'self']],
+                 'critical-first') }}
+
+# Event rules (label a2_kind: event): the integration calls alert2.report once per new instance,
+# and never sends an all-clear. alert2.report needs each alert declared first, so this generator
+# declares one event alert per key. Its trigger never fires: the reports do the firing.
+  - domain: infra
+    generator_name: infra_event
+    generator: "{{ state_attr('sensor.infra_alerts_index', 'event') | list }}"
+    name: "{{ genElem }}"
+    friendly_name: "{{ state_attr('binary_sensor.infra_alert_' ~ genElem, 'title') or genElem }}"
+    trigger:
+    - trigger: event
+      event_type: infra_alerts_never_fired
+    priority: "{{ state_attr('binary_sensor.infra_alert_' ~ genElem, 'priority') or 'medium' }}"
+    notifier: "{{ state_attr('binary_sensor.infra_alert_' ~ genElem, 'notifier') or 'sensor.notify_group_infra' }}"
+    throttle_fires_per_mins: [10, 60]
+    data: >-
+      {% from 'alert_actions.jinja' import a2_data %}
+      {% set e = 'binary_sensor.infra_alert_' ~ genElem %}
+      {{ a2_data(notify_reason, alert_entity_id, state_attr(e, 'buttons') or [],
+                 state_attr(e, 'push_level') or '', true, state_attr(e, 'group') or '') }}
