@@ -1,0 +1,10 @@
+{#- The three policy macros of HA's custom_templates/alert_policy.jinja, for the parity test. -#}
+{%- macro a2_level(severity, event=false) -%}
+  {{- {'critical': 'critical' if event else 'critical-first', 'info': 'passive'}.get(severity, '') -}}
+{%- endmacro -%}
+{%- macro a2_priority(severity) -%}
+  {{- {'critical': 'high', 'info': 'low'}.get(severity, 'medium') -}}
+{%- endmacro -%}
+{%- macro a2_notifier(audience) -%}
+  {{- 'sensor.notify_group_' ~ (audience if audience in ['jason', 'parents'] else 'infra') -}}
+{%- endmacro -%}

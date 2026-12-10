@@ -1,0 +1,67 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Infra alerts",
+        "description": "Where to read alerts from. LAN URLs, no login.",
+        "data": {
+          "vmalert_url": "vmalert rules URL (…/api/v1/rules)",
+          "vmalert_logs_url": "vmalert-logs rules URL (…/api/v1/rules)",
+          "gatus_url": "Gatus statuses URL (…/api/v1/endpoints/statuses)",
+          "vm_query_url": "VictoriaMetrics query URL (…/api/v1/query), for Gatus host labels",
+          "link_base": "Base URL for alert links (Grafana root)",
+          "heartbeat_url": "Gatus heartbeat URL (…/api/v1/endpoints/<key>/external)",
+          "heartbeat_token": "Gatus heartbeat token"
+        }
+      },
+      "reconfigure": {
+        "title": "Infra alerts sources",
+        "description": "Change where alerts are read from. Alerts and their history are kept.",
+        "data": {
+          "vmalert_url": "vmalert rules URL (…/api/v1/rules)",
+          "vmalert_logs_url": "vmalert-logs rules URL (…/api/v1/rules)",
+          "gatus_url": "Gatus statuses URL (…/api/v1/endpoints/statuses)",
+          "vm_query_url": "VictoriaMetrics query URL (…/api/v1/query), for Gatus host labels"
+        }
+      }
+    },
+    "error": {
+      "invalid_url": "Must start with http:// or https://",
+      "heartbeat_incomplete": "Give both the heartbeat URL and its token, or neither."
+    },
+    "abort": {
+      "already_configured": "Infra alerts is already set up.",
+      "reconfigure_successful": "Sources updated."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Infra alerts options",
+        "data": {
+          "link_base": "Base URL for alert links (Grafana root)",
+          "canonical_hosts": "Canonical a2_host values (comma or line separated)",
+          "gatus_skip": "Gatus endpoint keys to leave out (comma separated)",
+          "heartbeat_url": "Gatus heartbeat URL",
+          "heartbeat_token": "Gatus heartbeat token",
+          "scan_interval": "Poll interval",
+          "timeout": "Request timeout",
+          "min_rule_ratio": "Reject a reply with fewer rules than this share of the last good one",
+          "require_heartbeat_rule": "Require the always-firing Watchdog rule in each ruler's reply",
+          "storm_min": "Storm: instances of one split rule firing at once",
+          "prune_days": "Forget a split instance or event after this many quiet days",
+          "gatus_fire_secs": "Gatus: fire after failing this long",
+          "gatus_stale_secs": "Gatus: unhealthy when its newest result is older than",
+          "source_down_secs": "Watchdog: source unhealthy after no good reply for",
+          "host_down_rule": "Host-down rule name (quiets other alerts on that a2_host)",
+          "host_probes": "Gatus endpoint keys that probe a host (comma separated)",
+          "host_parents": "Parent hosts: guest=parent, comma or line separated"
+        }
+      }
+    },
+    "error": {
+      "invalid_url": "Must start with http:// or https://",
+      "heartbeat_incomplete": "Give both the heartbeat URL and its token, or neither."
+    }
+  }
+}

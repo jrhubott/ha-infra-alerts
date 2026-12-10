@@ -1,0 +1,10 @@
+{#- a2_rule_label() from HA's custom_templates/alert_logic.jinja, for the parity test. -#}
+{%- macro a2_rule_label(n) -%}
+  {%- set fix = {'zfs': 'ZFS', 'mqtt': 'MQTT', 'kuma': 'Kuma', 'vmalert': 'vmalert'} -%}
+  {%- set s = n | regex_replace('([a-z0-9])([A-Z])', '\\1 \\2') | regex_replace('([A-Z]+)([A-Z][a-z])', '\\1 \\2') -%}
+  {%- set ns = namespace(w=[]) -%}
+  {%- for w in s.split(' ') -%}
+    {%- set ns.w = ns.w + [fix.get(w | lower) or (w if (w | upper == w and w | length > 1) or loop.first else w | lower)] -%}
+  {%- endfor -%}
+  {{- ns.w | join(' ') -}}
+{%- endmacro -%}

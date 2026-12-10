@@ -1,0 +1,236 @@
+{#-
+  The Jinja pipeline this integration replaces (HA custom_templates/infra_alerts.jinja as of
+  2026-12-09), kept only as the reference for tests/ha/test_jinja_parity.py. Scrubbed for this
+  public repo: hostnames, URLs and the skipped Gatus key are replaced with the test values;
+  the logic is unchanged.
+-#}
+{%- from 'alert_policy.jinja' import a2_level, a2_priority, a2_notifier -%}
+{%- from 'alert_logic.jinja' import a2_rule_label -%}
+
+{%- macro infra_storm_min() -%}5{%- endmacro -%}
+{%- macro infra_prune_days() -%}30{%- endmacro -%}
+
+{%- macro infra_remind(severity, remind='') -%}
+  {{- remind if remind in ['4h', 'daily', 'never']
+      else {'critical': '4h', 'info': 'never'}.get(severity, 'daily') -}}
+{%- endmacro -%}
+
+{%- macro infra_gatus_policy(key, group) -%}
+  {{- ['warning', 'infra', 'daily'] | to_json -}}
+{%- endmacro -%}
+
+{%- macro infra_gatus_hosts(resp) -%}
+  {%- set prev = state_attr('sensor.infra_alerts', 'gatus_hosts') or {} -%}
+  {%- set c = resp.content if resp is mapping else none -%}
+  {%- set res = c.data.result if c is mapping and c.status == 'success' and c.data is mapping and c.data.result is list else none -%}
+  {%- if resp is mapping and resp.status == 200 and res -%}
+    {%- set ns = namespace(m={}) -%}
+    {%- for s in res if (s.metric or {}).get('a2_host', '') and (s.metric or {}).get('key', '') -%}
+      {%- set ns.m = dict(ns.m, **{s.metric.key | slugify: s.metric.a2_host}) -%}
+    {%- endfor -%}
+    {{- dict(prev, **ns.m) | to_json -}}
+  {%- else -%}
+    {{- prev | to_json -}}
+  {%- endif -%}
+{%- endmacro -%}
+
+{%- macro infra_url(src, link) -%}
+  {{- 'https://grafana.example.test' ~ link if link
+      else ('http://rules.example.test:8428/vmalert/' if src == 'vmalert' else 'http://logs.example.test:8881/') -}}
+{%- endmacro -%}
+
+{%- macro infra_entry(source, title, severity, audience, remind, summary, url, label) -%}
+  {{- {'source': source, 'title': title, 'severity': severity, 'remind': remind,
+       'priority': a2_priority(severity) | trim, 'notifier': a2_notifier(audience) | trim,
+       'push_level': a2_level(severity) | trim, 'summary': summary[:1000], 'url': url,
+       'buttons': [[label, 'URI', url], ['Acknowledge', 'ACK', 'self']]} | to_json -}}
+{%- endmacro -%}
+
+{%- macro infra_state(vm, vml, gatus, hosts=none) -%}
+  {%- set hostmap = infra_gatus_hosts(hosts) | from_json -%}
+  {%- set prev_rules = state_attr('sensor.infra_alerts', 'rules') or {} -%}
+  {%- set prev_firing = state_attr('sensor.infra_alerts', 'firing') or {} -%}
+  {%- set prev_sources = state_attr('sensor.infra_alerts', 'sources') or {} -%}
+  {%- set prev_since = state_attr('sensor.infra_alerts', 'gatus_since') or {} -%}
+  {%- set prev_storms = state_attr('sensor.infra_alerts', 'storms') or {} -%}
+  {%- set prev_seen = state_attr('sensor.infra_alerts', 'split_seen') or {} -%}
+  {%- set now_s = now().isoformat() -%}
+  {%- set where = {
+        'vmalert': ['vmalert on rules.example.test:8428', 'down'],
+        'vmalert_logs': ['vmalert-logs on logs.example.test:8881', 'down'],
+        'gatus': ['Gatus on status.example.test:8080', 'down']} -%}
+  {%- set ns = namespace(rules={}, firing={}, sources={}, since={}, seen={}, storms={}) -%}
+  {%- for src, resp in [('vmalert', vm), ('vmalert_logs', vml), ('gatus', gatus)] -%}
+    {%- set c = resp.content if resp is mapping else none -%}
+    {%- set good = resp is mapping and resp.status == 200 and (
+          (c is list) if src == 'gatus' else
+          (c is mapping and c.data is mapping and c.data.groups is list)) -%}
+    {%- set problem = namespace(text='') -%}
+    {%- if good and src != 'gatus' -%}
+      {%- for r in c.data.groups | map(attribute='rules') | sum(start=[]) -%}
+        {%- set labels = r.labels or {} -%}
+        {%- set key = r.name | regex_replace('([A-Z]+)([A-Z][a-z])', '\\1_\\2')
+                             | regex_replace('([a-z0-9])([A-Z])', '\\1_\\2') | slugify -%}
+        {%- if key in ns.rules and ns.rules[key].source != src -%}
+          {%- set key = key ~ '_' ~ src -%}
+        {%- endif -%}
+        {%- set sev = labels.get('severity', 'warning') -%}
+        {%- set audience = labels.get('audience', 'infra') -%}
+        {%- set split = (labels.get('a2_split', '') | string | lower) == 'true' -%}
+        {%- set remind = infra_remind(sev, labels.get('remind', '')) -%}
+        {%- set title = a2_rule_label(r.name) | trim -%}
+        {%- if key not in ns.rules -%}
+          {%- set ns.rules = dict(ns.rules, **{key: {'source': src, 'title': title, 'remind': remind, 'split': split,
+                'notifier': a2_notifier(audience) | trim, 'priority': a2_priority(sev) | trim,
+                'push_level': a2_level(sev) | trim}}) -%}
+        {%- endif -%}
+        {%- if r.state == 'firing' -%}
+          {%- set alerts = (r.alerts or []) | selectattr('state', 'eq', 'firing') | list -%}
+          {%- if split -%}
+            {%- for a in alerts -%}
+              {%- set al = a.labels or {} -%}
+              {%- set host = al.get('a2_host', '') or 'unknown' -%}
+              {%- set item = al.get('a2_item', '') -%}
+              {%- set ikey = (key ~ ' ' ~ host ~ ' ' ~ item) | slugify -%}
+              {%- set isum = (a.annotations or {}).get('summary', '') or title -%}
+              {%- set link = al.get('link', '') -%}
+              {%- set url = infra_url(src, link) | trim -%}
+              {%- set ititle = title ~ ' · ' ~ ((item ~ ' (' ~ host ~ ')') if item else host) -%}
+              {%- set inst = {'host': host, 'item': item, 'summary': isum[:300], 'since': a.get('activeAt', ''), 'url': url} -%}
+              {%- if ikey in ns.firing -%}
+                {%- set e = dict(ns.firing[ikey], summary=([ns.firing[ikey].summary, isum] | unique | join('; '))[:1000]) -%}
+              {%- else -%}
+                {%- set e = dict(infra_entry(src, ititle, sev, audience, remind, isum, url,
+                                             'Open dashboard' if link else 'Open vmalert') | from_json,
+                                 rule=key, group='infra-' ~ key | replace('_', '-'), host=host, hosts=[host],
+                                 item=item, instances=[inst], instance_count=1) -%}
+              {%- endif -%}
+              {%- set ns.firing = dict(ns.firing, **{ikey: e}) -%}
+              {%- set ns.seen = dict(ns.seen, **{ikey: {'source': src, 'rule': key, 'title': ititle, 'remind': remind,
+                    'host': host, 'item': item, 'notifier': e.notifier, 'quiet': false, 'last_seen': now_s}}) -%}
+            {%- endfor -%}
+          {%- else -%}
+            {%- set ins = namespace(list=[], hosts=[], sums=[]) -%}
+            {%- for a in alerts -%}
+              {%- set al = a.labels or {} -%}
+              {%- set s = (a.annotations or {}).get('summary', '') -%}
+              {%- set ins.list = ins.list + [{'host': al.get('a2_host', ''), 'item': al.get('a2_item', ''),
+                    'summary': (s or title)[:300], 'since': a.get('activeAt', ''),
+                    'url': infra_url(src, al.get('link', '')) | trim, 'link': al.get('link', '')}] -%}
+              {%- if al.get('a2_host', '') and al.get('a2_host') not in ins.hosts -%}
+                {%- set ins.hosts = ins.hosts + [al.get('a2_host')] -%}
+              {%- endif -%}
+              {%- if s -%}{%- set ins.sums = ins.sums + [s] -%}{%- endif -%}
+            {%- endfor -%}
+            {%- set first = (ins.list | first) if ins.list else {'url': infra_url(src, '') | trim, 'link': ''} -%}
+            {%- if key in ns.firing -%}
+              {%- set old = ns.firing[key] -%}
+              {%- set e = dict(old, summary=(([old.summary] + ins.sums) | unique | join('; '))[:1000],
+                               instances=(old.instances + ins.list)[:10],
+                               instance_count=old.instance_count + ins.list | count,
+                               hosts=(old.hosts + ins.hosts) | unique | list) -%}
+            {%- else -%}
+              {%- set e = dict(infra_entry(src, title, sev, audience, remind,
+                                           (ins.sums | unique | join('; ')) or title, first.url,
+                                           'Open dashboard' if first.link else 'Open vmalert') | from_json,
+                               rule=key, group='', host=(ins.hosts | first) if ins.hosts | count == 1 else '',
+                               hosts=ins.hosts, instances=ins.list[:10], instance_count=ins.list | count) -%}
+            {%- endif -%}
+            {%- set ns.firing = dict(ns.firing, **{key: e}) -%}
+          {%- endif -%}
+        {%- endif -%}
+      {%- endfor -%}
+    {%- elif good -%}
+      {%- set nw = namespace(newest='') -%}
+      {%- for ep in c | selectattr('results') | rejectattr('key', 'eq', 'apps_ha-lan') -%}
+        {%- set r = ep.results | last -%}
+        {%- set slug = ep.key | slugify -%}
+        {%- set key = 'gatus_' ~ slug -%}
+        {%- set host = hostmap.get(slug, 'unmapped') -%}
+        {%- set pol = infra_gatus_policy(ep.key, ep.group) | from_json -%}
+        {%- set ns.rules = dict(ns.rules, **{key: {'source': src, 'title': ep.name, 'remind': infra_remind(pol[0], pol[2])}}) -%}
+        {%- if r.timestamp > nw.newest -%}{%- set nw.newest = r.timestamp -%}{%- endif -%}
+        {%- if not r.success -%}
+          {%- set since = prev_since.get(key, now_s) -%}
+          {%- set ns.since = dict(ns.since, **{key: since}) -%}
+          {%- if (now() - as_datetime(since)).total_seconds() >= 110 -%}
+            {%- set details = (r.get('errors') or []) + ((r.get('conditionResults') or [])
+                              | rejectattr('success') | map(attribute='condition') | list) -%}
+            {%- set url = 'http://status.example.test:8080/endpoints/' ~ ep.key | urlencode -%}
+            {%- set summary = ep.name ~ ' (' ~ ep.group ~ ') is failing'
+                              ~ (': ' ~ details | join('; ') if details else '') -%}
+            {%- set e = dict(infra_entry(src, ep.name, pol[0], pol[1], ns.rules[key].remind, summary, url,
+                                         'Open Gatus') | from_json,
+                             rule=key, group='', host=host, hosts=[host], instance_count=1,
+                             instances=[{'host': host, 'item': '', 'summary': summary[:300], 'since': since, 'url': url}]) -%}
+            {%- set ns.firing = dict(ns.firing, **{key: e}) -%}
+          {%- endif -%}
+        {%- endif -%}
+      {%- endfor -%}
+      {%- if nw.newest and (now() - as_datetime(nw.newest)).total_seconds() > 300 -%}
+        {%- set problem.text = "Gatus on telemetry answers but hasn't checked anything since "
+                               ~ as_timestamp(nw.newest) | timestamp_custom('%-I:%M %p') ~ '.' -%}
+      {%- endif -%}
+    {%- else -%}
+      {%- for k, v in prev_rules.items() if v.source == src -%}
+        {%- set ns.rules = dict(ns.rules, **{k: v}) -%}
+      {%- endfor -%}
+      {%- for k, v in prev_firing.items() if v.source == src -%}
+        {%- set ns.firing = dict(ns.firing, **{k: v}) -%}
+      {%- endfor -%}
+      {%- if src == 'gatus' -%}{%- set ns.since = prev_since -%}{%- endif -%}
+      {%- set err = 'no response' if resp is not mapping
+                    else ('HTTP ' ~ resp.status if resp.status != 200 else 'unexpected response') -%}
+      {%- set problem.text = "Home Assistant can't reach " ~ where[src][0] ~ ' (' ~ err ~ ') - ' ~ where[src][1] ~ '.' -%}
+    {%- endif -%}
+    {%- set ns.sources = dict(ns.sources, **{src: {
+          'ok': good, 'problem': problem.text,
+          'last_ok': now_s if good else (prev_sources.get(src) or {}).get('last_ok')}}) -%}
+  {%- endfor -%}
+
+  {%- for k, v in prev_seen.items() if k not in ns.seen -%}
+    {%- set src_ok = (ns.sources.get(v.source) or {}).get('ok', false) -%}
+    {%- if not src_ok or (now() - as_datetime(v.last_seen)).total_seconds() < (infra_prune_days() | int) * 86400 -%}
+      {%- set ns.seen = dict(ns.seen, **{k: v}) -%}
+    {%- endif -%}
+  {%- endfor -%}
+
+  {%- for pk, pv in ns.rules.items() if pv.split | default(false) -%}
+    {%- set members = ns.firing | dictsort | selectattr('1.rule', 'defined') | selectattr('1.rule', 'eq', pk)
+                      | rejectattr('0', 'eq', pk) | list -%}
+    {%- if members | count >= infra_storm_min() | int -%}
+      {%- set ns.storms = dict(ns.storms, **{pk: {'title': pv.title, 'count': members | count,
+            'hosts': members | map(attribute='1.host') | unique | list,
+            'since': (prev_storms.get(pk) or {}).get('since') or now_s}}) -%}
+      {%- for m in members -%}
+        {%- set ns.firing = dict(ns.firing, **{m[0]: dict(m[1], notifier='[]', quiet=true)}) -%}
+        {%- if m[0] in ns.seen -%}
+          {%- set ns.seen = dict(ns.seen, **{m[0]: dict(ns.seen[m[0]], quiet=true)}) -%}
+        {%- endif -%}
+      {%- endfor -%}
+    {%- endif -%}
+  {%- endfor -%}
+
+  {%- for k, v in ns.seen.items() if k not in ns.rules -%}
+    {%- set ns.rules = dict(ns.rules, **{k: {'source': v.source, 'title': v.title, 'remind': v.remind, 'rule': v.rule}}) -%}
+  {%- endfor -%}
+  {{- {'rules': ns.rules, 'firing': ns.firing, 'sources': ns.sources, 'gatus_since': ns.since,
+       'storms': ns.storms, 'split_seen': ns.seen, 'gatus_hosts': hostmap} | to_json -}}
+{%- endmacro -%}
+
+{%- macro infra_keys(remind) -%}
+  {{- (state_attr('sensor.infra_alerts', 'rules') or {}) | dictsort
+      | selectattr('1.remind', 'eq', remind) | rejectattr('1.split', 'true')
+      | map(attribute='0') | list | to_json -}}
+{%- endmacro -%}
+
+{%- macro infra_storm_keys() -%}
+  {{- (state_attr('sensor.infra_alerts', 'rules') or {}) | dictsort
+      | selectattr('1.split', 'true') | map(attribute='0') | list | to_json -}}
+{%- endmacro -%}
+
+{%- macro infra_notifier(key) -%}
+  {%- set f = (state_attr('sensor.infra_alerts', 'firing') or {}).get(key) -%}
+  {%- set s = (state_attr('sensor.infra_alerts', 'split_seen') or {}).get(key) or {} -%}
+  {{- f.notifier if f else ('[]' if s.get('quiet', false) else s.get('notifier', 'sensor.notify_group_infra')) -}}
+{%- endmacro -%}
