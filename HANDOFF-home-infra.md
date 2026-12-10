@@ -3,7 +3,7 @@
 Changes the home-infra repo needs for `ha-infra-alerts`. Take each item to a session in that
 repo; nothing here edits it. Values in angle brackets are yours to fill in there.
 
-Status: integration 0.1.0, not yet released or installed. Label contract version 1.
+Status: 0.1.0 is released and installed in Home Assistant; record that version in home-infra. Label contract version 1.
 
 ## 1. Watchdog rules (optional until you turn the option on)
 
