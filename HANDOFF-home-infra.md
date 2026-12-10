@@ -3,7 +3,8 @@
 Changes the home-infra repo needs for `ha-infra-alerts`. Take each item to a session in that
 repo; nothing here edits it. Values in angle brackets are yours to fill in there.
 
-Status: 0.1.0 is released and installed in Home Assistant; record that version in home-infra. Label contract version 1.
+Status: 0.1.0 is installed in Home Assistant (since 2026-12-09) and is the version to record in
+home-infra. Label contract version 1, unchanged by 0.1.1.
 
 ## 1. Watchdog rules (optional until you turn the option on)
 
@@ -45,8 +46,10 @@ external-endpoints:
 ```
 
 - Token: generate one and store it as `vault_gatus_infra_alerts_push_token` in the vault. It is
-  entered once in the integration's config flow; it never goes in either repo in clear.
-- Push URL for the config flow: `<gatus base>/api/v1/endpoints/smart-home_infra-alerts/external`.
+  entered once in the integration's options (**Gatus heartbeat token**); it never goes in either
+  repo in clear.
+- Push URL for the options (**Gatus heartbeat URL**):
+  `<gatus base>/api/v1/endpoints/smart-home_infra-alerts/external`.
 - Add `smart-home_infra-alerts` to the integration's **Gatus endpoints to leave out** option,
   next to the HA LAN endpoint key, so HA does not alert on its own heartbeat.
 
@@ -64,6 +67,11 @@ The integration's `sensor.infra_contract_violations` checks the live data (unkno
 non-unique split instances, unmapped Gatus endpoints). Its `by_kind` attribute is worth a look
 after each rules change.
 
+Open now: one `unmapped_endpoint`, a Gatus endpoint with no `a2_host`. The endpoint key is in
+the sensor's `violations` attribute. Give it an `a2_host` in its `extra-labels` in
+`stacks/gatus/config/config.yaml`; until then its alert has host `unmapped` and host
+suppression skips it.
+
 ## 4. Docs and decisions
 
 - `docs/vmalert-rules.md`, *Alert2 labels*: point to this repo's `CONTRACT.md` as the source
@@ -73,5 +81,4 @@ after each rules change.
 - Decision record: infra alerts moved from the `sensor.infra_alerts` Jinja pipeline to the
   `infra_alerts` HACS integration. Alert2 ids (`alert2.infra_*`) are unchanged. Contract
   changes go integration first: support the label, release, install, then use it here.
-- After install, record the installed integration version here (it will be added to this
-  file once it is in HA).
+- Record the installed integration version: 0.1.0, installed 2026-12-09.

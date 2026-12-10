@@ -53,8 +53,11 @@ The old package keeps running and notifying; the integration only builds entitie
 
 ## Clean up (a day later)
 
-- [ ] Remove the `rest_command:` and `template:` sections (and the recorder exclude for
-      `sensor.infra_alerts`); delete `custom_templates/infra_alerts.jinja`. Reload.
+- [ ] Check that no automation, script or dashboard still reads `sensor.infra_alerts`.
+- [ ] Remove the `rest_command:` section, the `sensor.infra_alerts` trigger template from the
+      `template:` section (keep `sensor.infra_alerts_keys`: the generators read it) and the
+      recorder exclude for `sensor.infra_alerts`; delete `custom_templates/infra_alerts.jinja`.
+      Reload template entities.
 - [ ] Add the installed version to `HANDOFF-home-infra.md`.
 
 ## Rollback
