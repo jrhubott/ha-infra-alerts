@@ -53,6 +53,10 @@ Gatus's statuses API has no labels. A Gatus endpoint's host comes from its metri
 max by (key, a2_host, a2_item) (last_over_time(gatus_results_endpoint_success{a2_host!=""}[10d]))
 ```
 
+A push (external) endpoint gets its `a2_host` from a scrape relabel instead, and has a series
+only after it pushes. A new mapping for one therefore takes effect at its next push: a job that
+pushes weekly shows `unmapped_endpoint` for up to a week.
+
 The mapping is remembered for good, so a Gatus reload (when push endpoints have no series yet)
 loses nothing. An endpoint with no mapping gets host `unmapped` and an `unmapped_endpoint`
 violation.
