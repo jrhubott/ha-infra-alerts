@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Download diagnostics: the stored state, each source's health and the last poll and heartbeat
+  errors, with the heartbeat token and the configured URLs left out.
 - Reconfigure reloads the integration once, not twice. Each reload leaves every entity
   unavailable for a moment. Home Assistant also warned that the old call stops working in
   2026.12.

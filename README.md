@@ -57,6 +57,10 @@ labels on the rules, as described in [CONTRACT.md](CONTRACT.md).
 
 Attributes of these entities are left out of the recorder.
 
+**Download diagnostics** (the integration's menu) gives the stored state, each source's health
+and the last poll and heartbeat errors. The token and URLs from the config are left out, but the
+state still has alert summaries, links and host names: read it before you share it.
+
 ## How it behaves
 
 - **Split rules** (`a2_split: "true"`) give one alert per (`a2_host`, `a2_item`). An instance
