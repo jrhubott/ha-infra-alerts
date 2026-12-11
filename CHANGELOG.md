@@ -5,6 +5,9 @@
 - Reconfigure reloads the integration once, not twice. Each reload leaves every entity
   unavailable for a moment. Home Assistant also warned that the old call stops working in
   2026.12.
+- Example generators fall back to `sensor.infra_alerts_index` while `sensor.infra_alerts_keys`
+  has no value. A template reload makes the keys sensor unavailable for a moment, and each
+  generator threw on `alert2.alert2_error`.
 
 ## 0.1.1 (2026-12-10)
 

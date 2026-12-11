@@ -7,7 +7,9 @@
 # Why sensor.infra_alerts_keys and not sensor.infra_alerts_index: an integration reload or HA
 # restart makes the index unavailable for a moment. A generator reading it then throws, and Alert2
 # reports every throw on alert2.alert2_error, which notifies. The keys sensor copies the index only
-# while it has a value, so it always holds the last known lists. Never let a generator return an
+# while it has a value, so it always holds the last known lists. A template reload makes the keys
+# sensor itself unavailable for a moment, so the generators fall back to the index then; the two
+# are never unavailable together in a reload of either. Never let a generator return an
 # empty list for a moment: Alert2 deletes the alerts it no longer generates, ack state included.
 #
 # Why the conditions look past 'on': an integration reload or HA restart makes every
@@ -45,7 +47,9 @@ alert2:
   alerts:
   - domain: infra
     generator_name: infra_4h
-    generator: "{{ state_attr('sensor.infra_alerts_keys', '4h') | list }}"
+    generator: >-
+      {% set k = state_attr('sensor.infra_alerts_keys', '4h') %}
+      {{ (k if k is not none else state_attr('sensor.infra_alerts_index', '4h')) | list }}
     name: "{{ genElem }}"
     friendly_name: "{{ state_attr('binary_sensor.infra_alert_' ~ genElem, 'title') or genElem }}"
     condition: >-
@@ -64,7 +68,9 @@ alert2:
     reminder_frequency_mins: 240 # cadence: 4h
   - domain: infra
     generator_name: infra_daily
-    generator: "{{ state_attr('sensor.infra_alerts_keys', 'daily') | list }}"
+    generator: >-
+      {% set k = state_attr('sensor.infra_alerts_keys', 'daily') %}
+      {{ (k if k is not none else state_attr('sensor.infra_alerts_index', 'daily')) | list }}
     name: "{{ genElem }}"
     friendly_name: "{{ state_attr('binary_sensor.infra_alert_' ~ genElem, 'title') or genElem }}"
     condition: >-
@@ -83,7 +89,9 @@ alert2:
     reminder_frequency_mins: 1440 # cadence: daily
   - domain: infra
     generator_name: infra_never
-    generator: "{{ state_attr('sensor.infra_alerts_keys', 'never') | list }}"
+    generator: >-
+      {% set k = state_attr('sensor.infra_alerts_keys', 'never') %}
+      {{ (k if k is not none else state_attr('sensor.infra_alerts_index', 'never')) | list }}
     name: "{{ genElem }}"
     friendly_name: "{{ state_attr('binary_sensor.infra_alert_' ~ genElem, 'title') or genElem }}"
     condition: >-
@@ -106,7 +114,9 @@ alert2:
 # with the rule's own severity and audience. Cadence: daily.
   - domain: infra
     generator_name: infra_storm
-    generator: "{{ state_attr('sensor.infra_alerts_keys', 'storm') | list }}"
+    generator: >-
+      {% set k = state_attr('sensor.infra_alerts_keys', 'storm') %}
+      {{ (k if k is not none else state_attr('sensor.infra_alerts_index', 'storm')) | list }}
     name: "{{ genElem }}_storm"
     friendly_name: "{{ state_attr('binary_sensor.infra_storm_' ~ genElem, 'friendly_name') or genElem ~ ' (storm)' }}"
     condition: >-
@@ -159,7 +169,9 @@ alert2:
 # declares one event alert per key. Its trigger never fires: the reports do the firing.
   - domain: infra
     generator_name: infra_event
-    generator: "{{ state_attr('sensor.infra_alerts_keys', 'event') | list }}"
+    generator: >-
+      {% set k = state_attr('sensor.infra_alerts_keys', 'event') %}
+      {{ (k if k is not none else state_attr('sensor.infra_alerts_index', 'event')) | list }}
     name: "{{ genElem }}"
     friendly_name: "{{ state_attr('binary_sensor.infra_alert_' ~ genElem, 'title') or genElem }}"
     trigger:
