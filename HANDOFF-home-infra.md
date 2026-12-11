@@ -3,13 +3,12 @@
 Changes the home-infra repo needs for `ha-infra-alerts`. Take each item to a session in that
 repo; nothing here edits it. Values in angle brackets are yours to fill in there.
 
-Status: 0.1.0 is installed in Home Assistant (since 2026-12-09) and is the version to record in
-home-infra. 0.1.1 is released but not installed yet; once it is, tell home-infra to record it.
-Label contract version 1.
+Status: 0.1.1 is installed in Home Assistant (since 2026-12-10) and is the version to record in
+home-infra. Label contract version 1.
 
 ## Open
 
-- **Record 0.1.1** in home-infra once it is installed in HA.
+- **Record 0.1.1**, installed 2026-12-10, in place of 0.1.0.
 
 ## Done (2026-12-10)
 
