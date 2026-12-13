@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.2 (2026-12-13)
 
 - Download diagnostics: the stored state, each source's health and the last poll and heartbeat
   errors, with the heartbeat token and the configured URLs left out.
